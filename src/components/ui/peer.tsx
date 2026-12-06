@@ -30,16 +30,11 @@ export default function Peer({ peer }: PeerProps) {
     trackId: peer.videoTrack,
   });
 
-  // Track mount state
   useEffect(() => {
     isMounted.current = true;
-
     const videoElement = videoRef.current;
-
     return () => {
       isMounted.current = false;
-
-      // Use the captured reference
       if (videoElement) {
         videoElement.pause();
         videoElement.srcObject = null;
@@ -47,13 +42,11 @@ export default function Peer({ peer }: PeerProps) {
     };
   }, []);
 
-  // Attach HMS video ref to our video element
   useEffect(() => {
     if (!videoRef.current || !hmsVideoRef) return;
     hmsVideoRef(videoRef.current);
   }, [hmsVideoRef, peer.videoTrack]);
 
-  // Safe play — only plays if still mounted and video is paused
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !isVideoOn || !peer.videoTrack) return;
@@ -61,67 +54,62 @@ export default function Peer({ peer }: PeerProps) {
     const tryPlay = () => {
       if (!isMounted.current || !video.paused) return;
       video.play().catch((err: Error) => {
-        // Ignore abort errors from unmount racing with play()
-        if (err.name !== "AbortError") {
-          console.error("Error playing video:", err);
-        }
+        if (err.name !== "AbortError") console.error("Error playing video:", err);
       });
     };
 
     video.addEventListener("loadedmetadata", tryPlay);
-    tryPlay(); // attempt immediately if already loaded
-
-    return () => {
-      video.removeEventListener("loadedmetadata", tryPlay);
-    };
+    tryPlay();
+    return () => video.removeEventListener("loadedmetadata", tryPlay);
   }, [isVideoOn, peer.videoTrack]);
 
   const showAvatar = !isVideoOn || !peer.videoTrack;
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-md bg-neutral-800">
-      {showAvatar &&
-        (peer.userImage ? (
-          <Image
-            src={peer.userImage}
-            alt={peer.name}
-            fill
-            className="rounded-md object-cover"
-          />
-        ) : (
-          <Avatar name={peer.name} />
-        ))}
+    <div className="relative h-full w-full overflow-hidden rounded-lg bg-neutral-800">
+      {/* Video (mirrored only for yourself, hidden when camera is off) */}
+      <video
+        ref={videoRef}
+        className={`absolute inset-0 h-full w-full object-contain ${
+          peer.isLocal ? "scale-x-[-1]" : ""
+        } ${showAvatar ? "invisible" : ""}`}
+        autoPlay
+        muted
+        playsInline
+      />
+
+      {/* Avatar fallback */}
+      {showAvatar && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          {peer.userImage ? (
+            <Image src={peer.userImage} alt={peer.name} fill className="object-cover" />
+          ) : (
+            <Avatar name={peer.name} />
+          )}
+        </div>
+      )}
 
       {/* Status indicators */}
-      <div className="absolute right-2 top-2 z-10 flex items-center gap-1">
+      <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-1 sm:right-2 sm:top-2">
         {!isAudioOn && (
           <div className="rounded-full bg-black/50 p-1">
-            <MicOff className="h-4 w-4 text-white" />
+            <MicOff className="h-3.5 w-3.5 text-white sm:h-4 sm:w-4" />
           </div>
         )}
         <div className="rounded-md bg-black/50 p-1">
-          {isVideoOn && peer.videoTrack ? (
-            <Video className="h-4 w-4 text-green-500" />
+          {!showAvatar ? (
+            <Video className="h-3.5 w-3.5 text-green-500 sm:h-4 sm:w-4" />
           ) : (
-            <VideoOff className="h-4 w-4 text-red-500" />
+            <VideoOff className="h-3.5 w-3.5 text-red-500 sm:h-4 sm:w-4" />
           )}
         </div>
       </div>
 
-      {/* Video element */}
-      <div className="relative h-full">
-        <video
-          ref={videoRef}
-          className="h-full w-full scale-x-[-1] rounded-md object-cover"
-          autoPlay
-          muted
-          playsInline
-        />
-        <div className="absolute bottom-2 left-2">
-          <span className="max-w-[80%] truncate rounded-md px-2 py-1 text-sm font-semibold text-white">
-            {peer.name} {peer.isLocal ? "(You)" : ""}
-          </span>
-        </div>
+      {/* Name */}
+      <div className="absolute bottom-1.5 left-1.5 z-10 max-w-[85%] sm:bottom-2 sm:left-2">
+        <span className="block truncate rounded-md bg-black/50 px-2 py-0.5 text-xs font-medium text-white sm:text-sm">
+          {peer.name} {peer.isLocal ? "(You)" : ""}
+        </span>
       </div>
     </div>
   );
