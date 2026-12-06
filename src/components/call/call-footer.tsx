@@ -110,14 +110,7 @@ export default function CallFooter({ onToggleSidebar, isSidebarOpen }: CallFoote
       </div>
 
       <div className="flex items-center gap-2">
-        <Button 
-          size="sm"
-          variant="ghost" 
-          onClick={() => setIsScreenShareEnabled(prev => !prev)}
-          className="rounded-md p-2 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
-        >
-          <Monitor className="h-5 w-5"/>
-        </Button>
+        
        
         <Button 
           size="sm"
